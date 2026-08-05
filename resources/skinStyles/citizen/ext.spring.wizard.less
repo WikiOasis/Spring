@@ -1,0 +1,64 @@
+@import 'panels.less';
+
+// The class is on the body, so this beats the component styles whatever order
+// ResourceLoader concatenates them in.
+.skin-citizen {
+	.ext-spring-choice {
+		.ext-spring-citizen-surface();
+		.ext-spring-citizen-border();
+
+		&--selected {
+			.ext-spring-citizen-surface-raised();
+
+			border-color: var( --color-progressive, @border-color-progressive );
+		}
+
+		&--disabled {
+			.ext-spring-citizen-surface-sunken();
+		}
+	}
+
+	.ext-spring-item {
+		border-radius: @ext-spring-citizen-radius;
+
+		&:hover {
+			background-color: var( --background-color-button-quiet--hover, @background-color-interactive-subtle );
+		}
+
+		&--disabled:hover {
+			background-color: transparent;
+		}
+	}
+
+	.ext-spring-share__platform {
+		.ext-spring-citizen-surface();
+		.ext-spring-citizen-border();
+
+		&:hover {
+			.ext-spring-citizen-surface-raised();
+		}
+	}
+
+	.ext-spring-styling__preview {
+		.ext-spring-citizen-surface-sunken();
+		.ext-spring-citizen-border();
+	}
+
+	.ext-spring-done__notes {
+		.ext-spring-citizen-surface-sunken();
+	}
+
+	// Citizen tints interactive surfaces rather than greying them, so unvisited dots
+	// need the skin's own neutral to stay visible.
+	.ext-spring-progress__dot {
+		background-color: var( --color-surface-3, @background-color-interactive );
+
+		&--done {
+			background-color: var( --color-progressive--active, @background-color-progressive-subtle );
+		}
+
+		&--current {
+			background-color: var( --color-progressive, @background-color-progressive );
+		}
+	}
+}

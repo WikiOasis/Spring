@@ -1,0 +1,28 @@
+@import 'mediawiki.skin.variables.less';
+
+// The parts of Spring rendered by PHP; the wizard is styled by its components.
+
+.ext-spring-intro {
+	color: @color-base;
+}
+
+.ext-spring-state {
+	margin-bottom: @spacing-150;
+	padding: @spacing-75;
+	border: @border-base;
+	border-radius: @border-radius-base;
+	background-color: @background-color-neutral-subtle;
+
+	p {
+		margin: 0;
+	}
+}
+
+.ext-spring-nojs {
+	color: @color-subtle;
+}
+
+// Appended to the body on ordinary pages, where the dialog positions itself.
+.ext-spring-app:empty {
+	display: none;
+}

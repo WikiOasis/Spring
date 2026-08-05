@@ -1,0 +1,28 @@
+@import 'mediawiki.skin.variables.less';
+
+// Citizen overrides the Codex tokens itself, so Codex components already follow the
+// skin. What it cannot reach is the chrome Spring draws around them — choice cards,
+// catalogue rows, progress dots and share links. These mixins put that markup back
+// onto Citizen's surface hierarchy, falling back to Codex tokens if the skin ever
+// drops an alias.
+
+@ext-spring-citizen-radius: var( --border-radius-medium, @border-radius-base );
+
+.ext-spring-citizen-surface() {
+	border-radius: @ext-spring-citizen-radius;
+	background-color: var( --color-surface-2, @background-color-base );
+}
+
+.ext-spring-citizen-surface-raised() {
+	border-radius: @ext-spring-citizen-radius;
+	background-color: var( --color-surface-3, @background-color-progressive-subtle );
+}
+
+.ext-spring-citizen-surface-sunken() {
+	border-radius: @ext-spring-citizen-radius;
+	background-color: var( --color-surface-1, @background-color-neutral-subtle );
+}
+
+.ext-spring-citizen-border() {
+	border-color: var( --border-color-base, @border-color-base );
+}
