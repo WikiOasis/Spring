@@ -93,7 +93,8 @@
 		"SpringAliases": "SpringAliases.php"
 	},
 	"AutoloadNamespaces": {
-		"WikiOasis\\Spring\\": "includes/"
+		"WikiOasis\\Spring\\": "includes/",
+		"WikiOasis\\Spring\\Maintenance\\": "maintenance/"
 	},
 	"TestAutoloadNamespaces": {
 		"WikiOasis\\Spring\\Tests\\": "tests/phpunit/"

@@ -16,6 +16,16 @@ class OnboardingStore {
 
 	private const TABLE = 'spring_onboarding';
 
+	private const FIELDS = [
+		'so_actor',
+		'so_answers',
+		'so_completed',
+		'so_flow',
+		'so_state',
+		'so_step',
+		'so_touched',
+	];
+
 	public function __construct(
 		private readonly DatabaseUtils $databaseUtils,
 		private readonly WANObjectCache $cache,
@@ -38,6 +48,34 @@ class OnboardingStore {
 		);
 
 		return OnboardingState::newFromArray( $data );
+	}
+
+	/**
+	 * Where every wiki the table knows about has got to. A wiki with no row is left
+	 * out rather than returned as pending, so that a caller can tell a wiki that has
+	 * been seen apart from one that never has.
+	 *
+	 * For maintenance that has to decide what to write across a whole farm, where a
+	 * lookup per wiki would cost more than the one query it saved. It reads the
+	 * primary database and goes around the cache deliberately: a stale answer here
+	 * would mean writing over progress that had just been made.
+	 *
+	 * @return array<string,OnboardingState> Database name => state
+	 */
+	public function getStates(): array {
+		$rows = $this->databaseUtils->getGlobalPrimaryDB()
+			->newSelectQueryBuilder()
+			->select( array_merge( [ 'so_dbname' ], self::FIELDS ) )
+			->from( self::TABLE )
+			->caller( __METHOD__ )
+			->fetchResultSet();
+
+		$states = [];
+		foreach ( $rows as $row ) {
+			$states[(string)$row->so_dbname] = OnboardingState::newFromRow( $row );
+		}
+
+		return $states;
 	}
 
 	public function saveProgress(
@@ -98,15 +136,7 @@ class OnboardingStore {
 	private function loadState( string $dbname ): OnboardingState {
 		$row = $this->databaseUtils->getGlobalReplicaDB()
 			->newSelectQueryBuilder()
-			->select( [
-				'so_actor',
-				'so_answers',
-				'so_completed',
-				'so_flow',
-				'so_state',
-				'so_step',
-				'so_touched',
-			] )
+			->select( self::FIELDS )
 			->from( self::TABLE )
 			->where( [ 'so_dbname' => $dbname ] )
 			->caller( __METHOD__ )
