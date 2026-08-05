@@ -7,6 +7,7 @@ const { reactive } = require( 'vue' );
 
 const components = reactive( {
 	'spring-catalogue-step': require( './steps/CatalogueStep.vue' ),
+	'spring-compass-step': require( './steps/CompassStep.vue' ),
 	'spring-import-step': require( './steps/ImportStep.vue' ),
 	'spring-nextsteps-step': require( './steps/NextStepsStep.vue' ),
 	'spring-preset-step': require( './steps/PresetStep.vue' ),

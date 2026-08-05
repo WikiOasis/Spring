@@ -179,6 +179,10 @@
 					"file": "ext.spring.wizard/steps/CatalogueRow.vue"
 				},
 				{
+					"name": "steps/CompassStep.vue",
+					"file": "ext.spring.wizard/steps/CompassStep.vue"
+				},
+				{
 					"name": "steps/StylingStep.vue",
 					"file": "ext.spring.wizard/steps/StylingStep.vue"
 				},
@@ -233,6 +237,17 @@
 				"spring-catalogue-search-placeholder",
 				"spring-catalogue-selected",
 				"spring-catalogue-unavailable",
+				"spring-compass-description",
+				"spring-compass-description-help",
+				"spring-compass-error-thumbnail",
+				"spring-compass-error-toolong",
+				"spring-compass-extended",
+				"spring-compass-extended-help",
+				"spring-compass-preview",
+				"spring-compass-thumbnail",
+				"spring-compass-thumbnail-help",
+				"spring-compass-visible",
+				"spring-compass-visible-help",
 				"spring-complete-body",
 				"spring-complete-heading",
 				"spring-error-conflict",

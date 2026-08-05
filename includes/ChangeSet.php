@@ -28,8 +28,14 @@ class ChangeSet {
 	/** @var array Group name => [ 'grant' => [], 'revoke' => [], 'addgroups' => [], 'removegroups' => [] ] */
 	private array $permissions = [];
 
+	/** @var array Field name => [ 'value' => mixed, 'default' => mixed ] */
+	private array $extraFields = [];
+
 	/** @var array $wgSpringImportSources keys, used as a set */
 	private array $imports = [];
+
+	/** @var callable[] */
+	private array $postCommit = [];
 
 	/** @var array List of [ 'step' => id, 'key' => message key, 'params' => [] ] */
 	private array $notes = [];
@@ -78,6 +84,25 @@ class ChangeSet {
 
 	public function getSettings(): array {
 		return $this->settings;
+	}
+
+	/**
+	 * @param string $field
+	 * @param mixed $value
+	 * @param mixed $default What ManageWiki reads the field as when it is unset
+	 */
+	public function setExtraField( string $field, mixed $value, mixed $default = null ): void {
+		$this->extraFields[$field] = [
+			'value' => $value,
+			'default' => $default,
+		];
+	}
+
+	/**
+	 * @return array Field name => [ 'value' => mixed, 'default' => mixed ]
+	 */
+	public function getExtraFields(): array {
+		return $this->extraFields;
 	}
 
 	/**
@@ -153,6 +178,22 @@ class ChangeSet {
 	}
 
 	/**
+	 * Anything that has to happen once ManageWiki has accepted the rest of the
+	 * ChangeSet, for a step whose intent ManageWiki cannot express on its own.
+	 * Callbacks run deferred, after the response, and only if the commit succeeded.
+	 *
+	 * @param callable $callback
+	 */
+	public function addPostCommit( callable $callback ): void {
+		$this->postCommit[] = $callback;
+	}
+
+	/** @return callable[] */
+	public function getPostCommitCallbacks(): array {
+		return $this->postCommit;
+	}
+
+	/**
 	 * Records something the wizard did, for the summary shown when it finishes and
 	 * for the Special:Log/spring entry.
 	 */
@@ -173,7 +214,9 @@ class ChangeSet {
 			!$this->enableExtensions &&
 			!$this->disableExtensions &&
 			!$this->settings &&
+			!$this->extraFields &&
 			!$this->permissions &&
-			!$this->imports;
+			!$this->imports &&
+			!$this->postCommit;
 	}
 }

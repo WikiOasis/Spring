@@ -56,7 +56,7 @@ class ChangeApplicator {
 			return $status;
 		}
 
-		$this->applyVisibility( $changes, $context, $dbname, $reason, $status );
+		$this->applyCore( $changes, $context, $dbname, $reason, $status );
 		if ( !$status->isGood() ) {
 			return $status;
 		}
@@ -76,7 +76,7 @@ class ChangeApplicator {
 		return $status;
 	}
 
-	private function applyVisibility(
+	private function applyCore(
 		ChangeSet $changes,
 		IContextSource $context,
 		string $dbname,
@@ -84,19 +84,24 @@ class ChangeApplicator {
 		StatusValue $status
 	): void {
 		$private = $changes->getPrivate();
-		if ( $private === null || !$this->moduleFactory->isEnabled( 'core' ) ) {
+		$extraFields = $changes->getExtraFields();
+
+		if ( ( $private === null && !$extraFields ) || !$this->moduleFactory->isEnabled( 'core' ) ) {
 			return;
 		}
 
 		$mwCore = $this->moduleFactory->core( $dbname );
-		if ( $mwCore->isPrivate() === $private ) {
-			return;
+
+		if ( $private !== null && $mwCore->isPrivate() !== $private ) {
+			if ( $private ) {
+				$mwCore->markPrivate();
+			} else {
+				$mwCore->markPublic();
+			}
 		}
 
-		if ( $private ) {
-			$mwCore->markPrivate();
-		} else {
-			$mwCore->markPublic();
+		foreach ( $extraFields as $field => $data ) {
+			$mwCore->setExtraFieldData( $field, $data['value'], default: $data['default'] );
 		}
 
 		$this->commit( $mwCore, $context, $dbname, $reason, $status );

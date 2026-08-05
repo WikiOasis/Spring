@@ -4,6 +4,7 @@ namespace WikiOasis\Spring\Services;
 
 use MediaWiki\Config\ServiceOptions;
 use MediaWiki\Context\IContextSource;
+use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\JobQueue\JobQueueGroup;
 use MediaWiki\JobQueue\JobSpecification;
 use MediaWiki\Logging\ManualLogEntry;
@@ -104,6 +105,7 @@ class OnboardingManager {
 			return $status;
 		}
 
+		$this->runPostCommit( $changes );
 		$this->queueImports( $changes, $context );
 
 		$this->store->markCompleted( $context->getUser()->getName(), $flow, $answers );
@@ -113,6 +115,15 @@ class OnboardingManager {
 
 		$status->setResult( true, $this->localiseNotes( $context, $changes ) );
 		return $status;
+	}
+
+	/**
+	 * @param ChangeSet $changes
+	 */
+	private function runPostCommit( ChangeSet $changes ): void {
+		foreach ( $changes->getPostCommitCallbacks() as $callback ) {
+			DeferredUpdates::addCallableUpdate( $callback );
+		}
 	}
 
 	private function queueImports( ChangeSet $changes, IContextSource $context ): void {
