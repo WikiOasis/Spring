@@ -18,7 +18,12 @@ class Main implements BeforePageDisplayHook {
 	 * Runs on every page to see if bureaucrat has permission for it to popup
 	 */
 	public function onBeforePageDisplay( $out, $skin ): void {
-		if ( $out->getActionName() !== 'view' || $out->isPrintable() ) {
+		// OutputPage::isPrintable() is hard-deprecated in 1.47 (always false, warns),
+		// so check the request directly, as core did before.
+		if (
+			$out->getActionName() !== 'view' ||
+			$out->getRequest()->getRawVal( 'printable' ) === 'yes'
+		) {
 			return;
 		}
 
