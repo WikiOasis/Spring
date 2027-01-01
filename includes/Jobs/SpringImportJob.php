@@ -4,6 +4,8 @@ namespace WikiOasis\Spring\Jobs;
 
 use ImportStreamSource;
 use MediaWiki\JobQueue\Job;
+use MediaWiki\JobQueue\JobQueueGroup;
+use MediaWiki\JobQueue\JobSpecification;
 use MediaWiki\Logger\LoggerFactory;
 use MediaWiki\Logging\ManualLogEntry;
 use MediaWiki\SpecialPage\SpecialPage;
@@ -11,6 +13,7 @@ use MediaWiki\User\UserFactory;
 use MediaWiki\User\UserIdentity;
 use Throwable;
 use WikiImporterFactory;
+use Wikimedia\Rdbms\DBError;
 use WikiOasis\Spring\ConfigNames;
 use WikiOasis\Spring\Services\ImportSources;
 
@@ -25,15 +28,44 @@ class SpringImportJob extends Job {
 		array $params,
 		private readonly ImportSources $sources,
 		private readonly UserFactory $userFactory,
-		private readonly WikiImporterFactory $importerFactory
+		private readonly WikiImporterFactory $importerFactory,
+		private readonly JobQueueGroup $jobQueueGroup
 	) {
 		parent::__construct( self::JOB_NAME, $params );
 
 		$this->removeDuplicates = true;
 	}
 
+	/**
+	 * @param string[] $sources Source keys, imported one after another
+	 * @param string $performer
+	 */
+	public static function newSpecification( array $sources, string $performer ): JobSpecification {
+		return new JobSpecification( self::JOB_NAME, [
+			'source' => array_shift( $sources ),
+			'remaining' => array_values( $sources ),
+			'performer' => $performer,
+		], [ 'removeDuplicates' => true ] );
+	}
+
 	/** @inheritDoc */
 	public function run(): bool {
+		$this->import();
+
+		$remaining = $this->params['remaining'] ?? [];
+		if ( $remaining ) {
+			$next = self::newSpecification( $remaining, $this->params['performer'] );
+			$this->addTeardownCallback( function ( ?bool $status ) use ( $next ): void {
+				if ( $status ) {
+					$this->jobQueueGroup->push( $next );
+				}
+			} );
+		}
+
+		return true;
+	}
+
+	private function import(): void {
 		$key = (string)( $this->params['source'] ?? '' );
 		$logger = LoggerFactory::getInstance( 'Spring' );
 
@@ -42,7 +74,7 @@ class SpringImportJob extends Job {
 			$logger->error( 'No import source {key} in ' . ConfigNames::ImportSources, [
 				'key' => $key,
 			] );
-			return true;
+			return;
 		}
 
 		$file = $this->sources->resolveFile( $key );
@@ -51,7 +83,7 @@ class SpringImportJob extends Job {
 				'key' => $key,
 				'file' => $source['file'] ?? null,
 			] );
-			return true;
+			return;
 		}
 
 		$performerName = (string)( $this->params['performer'] ?? '' );
@@ -60,31 +92,31 @@ class SpringImportJob extends Job {
 			$logger->error( 'The account that ran the wizard, {user}, no longer exists', [
 				'user' => $performerName,
 			] );
-			return true;
+			return;
 		}
 
 		$status = ImportStreamSource::newFromFile( $file );
 		if ( !$status->isGood() ) {
 			$logger->error( 'Could not open {file} for import', [ 'file' => $file ] );
-			return true;
+			return;
 		}
 
 		try {
 			$this->importerFactory
 				->getWikiImporter( $status->getValue(), $performer )
 				->doImport();
+		} catch ( DBError $e ) {
+			throw $e;
 		} catch ( Throwable $e ) {
 			$logger->error( 'Import of {key} failed: {message}', [
 				'key' => $key,
 				'message' => $e->getMessage(),
 				'exception' => $e,
 			] );
-			return true;
+			return;
 		}
 
 		$this->log( $key, $source, $performer );
-
-		return true;
 	}
 
 	private function log( string $key, array $source, UserIdentity $performer ): void {

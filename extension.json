@@ -54,7 +54,8 @@
 			"services": [
 				"SpringImportSources",
 				"UserFactory",
-				"WikiImporterFactory"
+				"WikiImporterFactory",
+				"JobQueueGroup"
 			],
 			"needsPage": false
 		}
