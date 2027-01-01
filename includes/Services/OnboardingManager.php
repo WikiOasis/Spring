@@ -6,7 +6,6 @@ use MediaWiki\Config\ServiceOptions;
 use MediaWiki\Context\IContextSource;
 use MediaWiki\Deferred\DeferredUpdates;
 use MediaWiki\JobQueue\JobQueueGroup;
-use MediaWiki\JobQueue\JobSpecification;
 use MediaWiki\Logging\ManualLogEntry;
 use MediaWiki\SpecialPage\SpecialPage;
 use StatusValue;
@@ -132,15 +131,9 @@ class OnboardingManager {
 			return;
 		}
 
-		$jobs = [];
-		foreach ( $imports as $key ) {
-			$jobs[] = new JobSpecification( SpringImportJob::JOB_NAME, [
-				'source' => $key,
-				'performer' => $context->getUser()->getName(),
-			], [ 'removeDuplicates' => true ] );
-		}
-
-		$this->jobQueueGroup->push( $jobs );
+		$this->jobQueueGroup->push(
+			SpringImportJob::newSpecification( $imports, $context->getUser()->getName() )
+		);
 	}
 
 	/**
